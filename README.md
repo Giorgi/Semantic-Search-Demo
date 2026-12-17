@@ -1,10 +1,42 @@
-# Semantic Search Demo
+# Semantic Search Demo - PostgreSQL and pgvector
 
-A sample app showing how to use [Smart Components](https://github.com/dotnet/smartcomponents), [pgvector](https://github.com/pgvector/pgvector)
-and [OpenAI](https://github.com/openai/openai-dotnet) to generate vector embeddings and implement semantic search in .NET.
+A sample app that implements semantic search in .NET with PostgreSQL and [pgvector](https://github.com/pgvector/pgvector). It generates vector embeddings with [Microsoft.Extensions.AI](https://learn.microsoft.com/en-us/dotnet/ai/microsoft-extensions-ai) and runs the same search with Entity Framework Core, Dapper and Npgsql, using [pgvector-dotnet](https://github.com/pgvector/pgvector-dotnet).
 
-Vector embeddings can be generated locally by using [Local Embeddings](https://github.com/dotnet/smartcomponents/blob/main/docs/local-embeddings.md) or by using OpenAI API.
-The generated embeddings are stored in a PostgreSQL database and queried with Entity Framework Core and [pgvector-dotnet](https://github.com/pgvector/pgvector-dotnet)
+## Prerequisites
+
+- .NET 11 SDK
+- PostgreSQL with pgvector. The quickest way is Docker:
+
+  ```bash
+  docker run -d --name pgvector -p 5432:5432 -e POSTGRES_PASSWORD=<password> pgvector/pgvector:1.0.0-pg18
+  ```
+
+- An OpenAI API key. To use a local model instead, see [Using a local model](#using-a-local-model).
+
+## Running the demo
+
+Run these commands in the `SemanticSearchDemo` folder:
+
+```bash
+dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Database=semantic_search;Username=postgres;Password=<password>"
+dotnet user-secrets set "OpenAI:ApiKey" "<key>"
+
+dotnet run -- import                             # create the database, embed about 53K headlines and save them
+dotnet run -- search "flight that disappeared"   # exact search
+dotnet run -- index                              # create the HNSW index
+dotnet run -- search "flight that disappeared"   # search with the index
+dotnet run -- sql                                # show the SQL that EF Core generates
+```
+
+`import 1000` imports only the first 1,000 headlines. An interrupted import continues where it stopped.
+
+## Using a local model
+
+`Embeddings.cs` also has a generator for [Ollama](https://ollama.com). Return it from `CreateGenerator()`, set `Dimensions` to the size of the model's vectors (1024 for `snowflake-arctic-embed2`), add a migration and import the data into an empty table. Vectors from different models can't be compared.
+
+## Dataset
+
+`News.json` is the [News Category Dataset](https://www.kaggle.com/datasets/rmisra/news-category-dataset). The demo uses five of its categories.
 
 ## Useful resources
 
