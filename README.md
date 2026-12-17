@@ -10,7 +10,9 @@ This branch demonstrates end-to-end semantic search **inside SQL Server** - no c
 
 ## Prerequisites
 
-- SQL Server 2025 (`PREVIEW_FEATURES = ON` for vector indexes) **or** Azure SQL Database - note: `VECTOR_SEARCH`/DiskANN preview is region-limited (check [feature availability by region](https://learn.microsoft.com/azure/azure-sql/database/region-availability#vector-search))
+- A database engine with vector indexes - either:
+  - **Azure SQL Database**, **Azure SQL Managed Instance** (always-up-to-date update policy), or **SQL database in Microsoft Fabric**, where DiskANN vector indexes and `VECTOR_SEARCH` have been [generally available since 2026-09-29](https://devblogs.microsoft.com/azure-sql/diskann-vector-index-search-are-now-generally-available-in-azure-sql/) - full `INSERT`/`UPDATE`/`DELETE` with asynchronous index maintenance, iterative filtering, and optimizer-driven choice between exact and approximate search
+  - **SQL Server 2025**, where vector indexes are still preview: needs `ALTER DATABASE SCOPED CONFIGURATION SET PREVIEW_FEATURES = ON`, and speaks an earlier dialect of the syntax (`TOP_N` as a `VECTOR_SEARCH` parameter; `WITH APPROXIMATE` is a parse error) - see the dialect section of `demo2-contrast.sql`
 - An embedding endpoint: Azure OpenAI deployment of `text-embedding-3-small` (on Azure SQL, endpoints must be on the outbound allowlist; on-prem SQL Server can call any endpoint, including OpenAI directly or a local Ollama)
 - Dataset: [News Category Dataset](https://www.kaggle.com/datasets/rmisra/news-category-dataset) (`News.json`, ~210K HuffPost headlines; the demos use 5 categories ≈ 53K rows)
 - Optional, for the rerank demo: Cohere Rerank deployed in Microsoft Foundry (pay-per-call)
@@ -35,6 +37,7 @@ SQL Server / Azure SQL:
  - [Vector search and vector indexes in the SQL Database Engine](https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors?view=sql-server-ver17)
  - [AI_GENERATE_EMBEDDINGS and CREATE EXTERNAL MODEL are GA in Azure SQL](https://devblogs.microsoft.com/azure-sql/generate-embeddings-function-and-external-model-object-support-are-now-generally-available-in-azure-sql/)
  - [Announcing Public Preview of DiskANN in SQL Server 2025](https://techcommunity.microsoft.com/blog/sqlserver/announcing-public-preview-of-diskann-in-sql-server-2025/4414683)
+ - [DiskANN vector index & vector search are now generally available in Azure SQL](https://devblogs.microsoft.com/azure-sql/diskann-vector-index-search-are-now-generally-available-in-azure-sql/)
  - [Efficiently and Elegantly Modeling Embeddings in Azure SQL and SQL Server](https://devblogs.microsoft.com/azure-sql/efficiently-and-elegantly-modeling-embeddings-in-azure-sql-and-sql-server/)
  - [sp_invoke_external_rest_endpoint](https://learn.microsoft.com/en-us/sql/relational-databases/system-stored-procedures/sp-invoke-external-rest-endpoint-transact-sql)
  - [The Two Hybrid Searches in Microsoft SQL](https://devblogs.microsoft.com/azure-sql/two-hybrid-search/)
