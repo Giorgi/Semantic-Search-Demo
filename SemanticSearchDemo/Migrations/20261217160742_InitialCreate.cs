@@ -8,7 +8,7 @@ using Pgvector;
 namespace SemanticSearchDemo.Migrations;
 
 /// <inheritdoc />
-public partial class _20261217155317_InitialCreate : Migration
+public partial class _20261217160742_InitialCreate : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -28,7 +28,7 @@ public partial class _20261217155317_InitialCreate : Migration
                 ShortDescription = table.Column<string>(type: "character varying(4000)", maxLength: 4000, nullable: false),
                 Authors = table.Column<string>(type: "character varying(400)", maxLength: 400, nullable: false),
                 Date = table.Column<DateOnly>(type: "date", nullable: false),
-                Embedding = table.Column<Vector>(type: "vector(1536)", nullable: true)
+                Embedding = table.Column<Vector>(type: "vector(768)", nullable: true)
             },
             constraints: table =>
             {

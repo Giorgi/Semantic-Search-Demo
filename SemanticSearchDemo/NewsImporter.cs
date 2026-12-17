@@ -7,7 +7,8 @@ namespace SemanticSearchDemo;
 
 static class NewsImporter
 {
-    private const int BatchSize = 1000;
+    private const int SaveBatchSize = 1000;
+    private const int EmbeddingBatchSize = 32;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -19,7 +20,7 @@ static class NewsImporter
     // Rows are saved in file order, so an interrupted import continues after the last saved row.
     public static async Task Import(int limit, Action<int> reportProgress)
     {
-        using var generator = Embeddings.CreateGenerator();
+        using var generator = await Embeddings.CreateGenerator();
 
         int imported;
         await using (var context = new NewsContext())
@@ -32,15 +33,19 @@ static class NewsImporter
             .Where(item => Categories.Contains(item.Category) && !string.IsNullOrWhiteSpace(item.Headline))
             .Take(limit)
             .Skip(imported)
-            .Chunk(BatchSize);
+            .Chunk(SaveBatchSize);
 
         foreach (var batch in batches)
         {
-            var embeddings = await generator.GenerateAsync(batch.Select(item => item.Headline));
-
-            foreach (var (item, embedding) in batch.Zip(embeddings))
+            // Texts in one call are padded to the longest one, so similar lengths go together.
+            foreach (var items in batch.OrderBy(item => item.Headline.Length).Chunk(EmbeddingBatchSize))
             {
-                item.Embedding = new Vector(embedding.Vector);
+                var embeddings = await generator.GenerateAsync(items.Select(item => Embeddings.ForDocument(item.Headline)));
+
+                foreach (var (item, embedding) in items.Zip(embeddings))
+                {
+                    item.Embedding = new Vector(embedding.Vector);
+                }
             }
 
             await using var context = new NewsContext();

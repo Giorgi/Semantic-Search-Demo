@@ -11,7 +11,7 @@ A sample app that implements semantic search in .NET with PostgreSQL and [pgvect
   docker run -d --name pgvector -p 5432:5432 -e POSTGRES_PASSWORD=<password> pgvector/pgvector:1.0.0-pg18
   ```
 
-- An OpenAI API key. To use a local model instead, see [Using a local model](#using-a-local-model).
+The embedding model, EmbeddingGemma 2, runs inside the app, so you don't need an API key. The first run downloads it (about 170 MB). To use something else, see [Other ways to generate embeddings](#other-ways-to-generate-embeddings).
 
 ## Running the demo
 
@@ -19,7 +19,6 @@ Run these commands in the `SemanticSearchDemo` folder:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Database=semantic_search;Username=postgres;Password=<password>"
-dotnet user-secrets set "OpenAI:ApiKey" "<key>"
 
 dotnet run -- import                             # create the database, embed about 53K headlines and save them
 dotnet run -- search "flight that disappeared"   # exact search
@@ -30,9 +29,70 @@ dotnet run -- sql                                # show the SQL that EF Core gen
 
 `import 1000` imports only the first 1,000 headlines. An interrupted import continues where it stopped.
 
-## Using a local model
+## Other ways to generate embeddings
 
-`Embeddings.cs` also has a generator for [Ollama](https://ollama.com). Return it from `CreateGenerator()`, set `Dimensions` to the size of the model's vectors (1024 for `snowflake-arctic-embed2`), add a migration and import the data into an empty table. Vectors from different models can't be compared.
+The rest of the code only uses `IEmbeddingGenerator`, so you can switch by changing `CreateGenerator()` in `Embeddings.cs`.
+
+Vectors from different models can't be compared. If you change the model, also set `Dimensions` to the size of its vectors, remove the EmbeddingGemma prefixes from `ForDocument()` and `ForQuery()`, add a migration and import the data into an empty table.
+
+### Ollama
+
+[Ollama](https://ollama.com) has the same model, so `Dimensions` and the prefixes stay as they are.
+
+```bash
+ollama pull embeddinggemma-2:270m-q8_0-text
+dotnet add package OllamaSharp
+```
+
+```csharp
+return new OllamaApiClient(new Uri("http://localhost:11434"), "embeddinggemma-2:270m-q8_0-text");
+```
+
+### Foundry Local
+
+[Foundry Local](https://learn.microsoft.com/en-us/azure/foundry-local/) is Microsoft's way to run models on your own computer. It doesn't implement `IEmbeddingGenerator`, but it has a local web server that works with the OpenAI client. It doesn't offer EmbeddingGemma, so this uses Qwen3, which has 1024 dimensions.
+
+```bash
+dotnet add package Microsoft.AI.Foundry.Local
+```
+
+```csharp
+const string url = "http://127.0.0.1:52791";
+
+await FoundryLocalManager.CreateAsync(
+    new Configuration { AppName = "semantic_search_demo", Web = new Configuration.WebService { Urls = url } },
+    NullLogger.Instance);
+
+var catalog = await FoundryLocalManager.Instance.GetCatalogAsync();
+var model = await catalog.GetModelAsync("qwen3-embedding-0.6b")
+    ?? throw new InvalidOperationException("The model isn't in the catalog.");
+
+if (!await model.IsCachedAsync())
+{
+    await model.DownloadAsync();
+}
+
+await model.LoadAsync();
+await FoundryLocalManager.Instance.StartWebServiceAsync();
+
+return new OpenAIClient(new ApiKeyCredential("not-needed"), new OpenAIClientOptions { Endpoint = new Uri($"{url}/v1") })
+    .GetEmbeddingClient(model.Id)
+    .AsIEmbeddingGenerator();
+```
+
+### OpenAI
+
+`text-embedding-3-small` has 1536 dimensions.
+
+```bash
+dotnet user-secrets set "OpenAI:ApiKey" "<key>"
+```
+
+```csharp
+return new OpenAIClient(Settings.OpenAIKey)
+    .GetEmbeddingClient("text-embedding-3-small")
+    .AsIEmbeddingGenerator();
+```
 
 ## Dataset
 

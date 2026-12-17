@@ -71,8 +71,8 @@ async Task Search(string text)
     var keywordResults = await NewsSearch.ByKeywords(text);
     Render("Keyword search", keywordResults.Select(item => ("", item.Headline)));
 
-    using var generator = Embeddings.CreateGenerator();
-    var query = new Vector(await generator.GenerateVectorAsync(text));
+    using var generator = await Embeddings.CreateGenerator();
+    var query = new Vector(await generator.GenerateVectorAsync(Embeddings.ForQuery(text)));
 
     await Measure("EF Core", () => NewsSearch.WithEntityFramework(query));
     await Measure("Dapper", () => NewsSearch.WithDapper(query));

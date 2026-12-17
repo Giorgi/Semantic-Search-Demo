@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace SemanticSearchDemo.Migrations;
 
 /// <inheritdoc />
-public partial class _20261217155320_VectorIndex : Migration
+public partial class _20261217160746_VectorIndex : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)

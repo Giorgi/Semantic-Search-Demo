@@ -13,8 +13,8 @@ using SemanticSearchDemo;
 namespace SemanticSearchDemo.Migrations;
 
 [DbContext(typeof(NewsContext))]
-[Migration("20261217155317_InitialCreate")]
-partial class _20261217155317_InitialCreate
+[Migration("20261217160746_VectorIndex")]
+partial class _20261217160746_VectorIndex
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -49,7 +49,7 @@ partial class _20261217155317_InitialCreate
                     .HasColumnType("date");
 
                 b.Property<Vector>("Embedding")
-                    .HasColumnType("vector(1536)");
+                    .HasColumnType("vector(768)");
 
                 b.Property<string>("Headline")
                     .IsRequired()
@@ -67,6 +67,11 @@ partial class _20261217155317_InitialCreate
                     .HasColumnType("character varying(4000)");
 
                 b.HasKey("Id");
+
+                var index = b.HasIndex("Embedding");
+
+                NpgsqlIndexBuilderExtensions.HasMethod(index, "hnsw");
+                NpgsqlIndexBuilderExtensions.HasOperators(index, new[] { "vector_cosine_ops" });
 
                 b.ToTable("NewsItems");
             });

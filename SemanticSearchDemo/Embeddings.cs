@@ -1,22 +1,27 @@
+using ElBruno.LocalEmbeddings.EmbeddingGemma;
+using ElBruno.LocalEmbeddings.EmbeddingGemma.Options;
 using Microsoft.Extensions.AI;
-using OllamaSharp;
-using OpenAI;
 
 namespace SemanticSearchDemo;
 
 static class Embeddings
 {
     // Must match the model. After changing the model, add a migration and embed all the data again.
-    public const int Dimensions = 1536;
+    public const int Dimensions = 768;
 
-    public static IEmbeddingGenerator<string, Embedding<float>> CreateGenerator() => OpenAI();
+    // Runs EmbeddingGemma 2 inside the application. The first call downloads the model (about 170 MB).
+    public static async Task<IEmbeddingGenerator<string, Embedding<float>>> CreateGenerator() =>
+        await EmbeddingGemmaEmbeddingGenerator.CreateAsync(new EmbeddingGemmaOptions
+        {
+            OutputDimensions = Dimensions,
+            UseParallelExecution = false
+        });
 
-    private static IEmbeddingGenerator<string, Embedding<float>> OpenAI() =>
-        new OpenAIClient(Settings.OpenAIKey)
-            .GetEmbeddingClient("text-embedding-3-small")
-            .AsIEmbeddingGenerator();
+    // To use OpenAI instead, set Dimensions to 1536, remove the prefixes below and return:
+    // new OpenAIClient(Settings.OpenAIKey).GetEmbeddingClient("text-embedding-3-small").AsIEmbeddingGenerator()
 
-    // Runs locally and returns 1024 dimensions.
-    private static IEmbeddingGenerator<string, Embedding<float>> Ollama() =>
-        new OllamaApiClient(new Uri("http://localhost:11434"), "snowflake-arctic-embed2");
+    // EmbeddingGemma expects different prefixes for the stored texts and for the queries.
+    public static string ForDocument(string text) => EmbeddingGemmaPrompts.CreateDocument(text);
+
+    public static string ForQuery(string text) => EmbeddingGemmaPrompts.CreateSearchQuery(text);
 }
