@@ -96,7 +96,7 @@ return new OpenAIClient(Settings.OpenAIKey)
 
 ## Dataset
 
-`News.json` is the [News Category Dataset](https://www.kaggle.com/datasets/rmisra/news-category-dataset). The demo uses five of its categories.
+`News.json` is the [News Category Dataset](https://www.kaggle.com/datasets/rmisra/news-category-dataset) by Rishabh Misra, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ([paper](https://arxiv.org/abs/2209.11429)). The MIT license covers the code, not the data. The demo uses five of its categories.
 
 ## Useful resources
 
